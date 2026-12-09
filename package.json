@@ -5,11 +5,15 @@
   "main": "index.ts",
   "scripts": {
     "start": "expo start",
+    "test": "node --test --test-isolation=none tests/measurement.test.cjs",
+    "test:device": "node --env-file=tests/device.env node_modules/expo/bin/cli start",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "expo": "~58.0.26",
+    "expo-file-system": "~58.0.14",
     "expo-sensors": "~58.0.5",
+    "expo-sharing": "~58.0.23",
     "react": "19.3.0",
     "react-native": "0.88.1",
     "react-native-safe-area-context": "~5.11.1",

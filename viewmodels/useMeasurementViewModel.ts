@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { estimateElevation } from '../models/elevation';
 import type { ElevationEstimate, SensorReading } from '../models/elevation';
 import { subscribeToPhoneImu } from '../sensors/phoneImuSource';
+import { shareRecording } from '../services/shareRecording';
 
 const GRAPH_REFRESH_SECONDS = 0.1;
 
@@ -9,7 +10,10 @@ export function useMeasurementViewModel() {
   const [isReading, setIsReading] = useState(false);
   const [samples, setSamples] = useState<ElevationEstimate[]>([]);
   const [error, setError] = useState<string>();
+  const [isExporting, setIsExporting] = useState(false);
   const activeRecording = useRef<ElevationEstimate[] | undefined>(undefined);
+  const exportInProgress = useRef(false);
+  const canExport = !isReading && samples.length > 0;
 
   const stop = useCallback(() => {
     if (activeRecording.current) {
@@ -59,7 +63,7 @@ export function useMeasurementViewModel() {
   }, [isReading, stop]);
 
   function start() {
-    if (activeRecording.current) return;
+    if (activeRecording.current || exportInProgress.current) return;
 
     activeRecording.current = [];
     setError(undefined);
@@ -67,11 +71,31 @@ export function useMeasurementViewModel() {
     setIsReading(true);
   }
 
+  async function exportRecording() {
+    if (!canExport || activeRecording.current || exportInProgress.current) return;
+
+    exportInProgress.current = true;
+    setIsExporting(true);
+    setError(undefined);
+    try {
+      const shareAvailable = await shareRecording(samples);
+      if (!shareAvailable) setError('CSV sharing is unavailable on this device.');
+    } catch {
+      setError('Could not export the recording. Try again.');
+    } finally {
+      exportInProgress.current = false;
+      setIsExporting(false);
+    }
+  }
+
   return {
     samples,
     error,
     isReading,
+    isExporting,
+    canExport,
     start,
     stop,
+    exportRecording,
   };
 }
